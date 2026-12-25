@@ -1,207 +1,310 @@
-// ==================================================
-// PROJECT SLIDER
-// ==================================================
-
 document.addEventListener("DOMContentLoaded", function () {
 
-    const projectsGrid = document.querySelector(".projects-grid");
-    const leftArrow = document.querySelector(".left-arrow");
-    const rightArrow = document.querySelector(".right-arrow");
+    // ================= THEME TOGGLE =================
 
-    // Move projects left
-    if (leftArrow && projectsGrid) {
-        leftArrow.addEventListener("click", function () {
-            projectsGrid.scrollBy({
-                left: -projectsGrid.clientWidth,
-                behavior: "smooth"
-            });
+    const themeToggle = document.getElementById("themeToggle");
+
+    function updateTheme() {
+        if (!themeToggle) return;
+
+        const isLight = document.body.classList.contains("light-mode");
+
+        if (isLight) {
+            themeToggle.innerHTML =
+                '<i class="fa-solid fa-moon"></i> Dark Mode';
+
+            themeToggle.setAttribute(
+                "aria-label",
+                "Switch to dark mode"
+            );
+        } else {
+            themeToggle.innerHTML =
+                '<i class="fa-solid fa-sun"></i> Light Mode';
+
+            themeToggle.setAttribute(
+                "aria-label",
+                "Switch to light mode"
+            );
+        }
+    }
+
+    try {
+        const savedTheme = localStorage.getItem("portfolioTheme");
+
+        if (savedTheme === "light") {
+            document.body.classList.add("light-mode");
+        }
+    } catch (error) {
+        console.warn("Theme storage unavailable.");
+    }
+
+    updateTheme();
+
+    if (themeToggle) {
+        themeToggle.addEventListener("click", function () {
+
+            document.body.classList.toggle("light-mode");
+
+            const theme = document.body.classList.contains("light-mode")
+                ? "light"
+                : "dark";
+
+            try {
+                localStorage.setItem("portfolioTheme", theme);
+            } catch (error) {
+                console.warn("Theme could not be saved.");
+            }
+
+            updateTheme();
         });
     }
 
-    // Move projects right
-    if (rightArrow && projectsGrid) {
-        rightArrow.addEventListener("click", function () {
-            projectsGrid.scrollBy({
-                left: projectsGrid.clientWidth,
-                behavior: "smooth"
-            });
+
+    // ================= MOBILE NAVBAR =================
+
+    const navLinks = document.querySelectorAll(".navbar-nav .nav-link");
+    const navbarCollapse = document.querySelector(".navbar-collapse");
+
+    navLinks.forEach(function (link) {
+        link.addEventListener("click", function () {
+
+            if (
+                navbarCollapse &&
+                navbarCollapse.classList.contains("show") &&
+                window.bootstrap
+            ) {
+                const collapse =
+                    window.bootstrap.Collapse.getOrCreateInstance(
+                        navbarCollapse
+                    );
+
+                collapse.hide();
+            }
+        });
+    });
+
+
+    // ================= ACTIVE NAVIGATION =================
+
+    const sections = document.querySelectorAll("section[id]");
+
+    function updateNavigation() {
+
+        let currentSection = "";
+
+        sections.forEach(function (section) {
+
+            if (window.scrollY >= section.offsetTop - 150) {
+                currentSection = section.id;
+            }
+        });
+
+        navLinks.forEach(function (link) {
+
+            link.classList.toggle(
+                "active",
+                link.getAttribute("href") === "#" + currentSection
+            );
         });
     }
 
-    // Mouse drag functionality
-    if (projectsGrid) {
+    window.addEventListener("scroll", updateNavigation);
+    updateNavigation();
+
+
+    // ================= BACK TO TOP =================
+
+    const backToTop = document.getElementById("backToTop");
+
+    function updateBackToTop() {
+        if (!backToTop) return;
+
+        backToTop.classList.toggle("show", window.scrollY > 400);
+    }
+
+    window.addEventListener("scroll", updateBackToTop);
+    updateBackToTop();
+
+
+    // ================= PROJECT SLIDER =================
+
+    const projectContainer =
+        document.querySelector(".project-container");
+
+    const leftArrow =
+        document.querySelector(".left-arrow");
+
+    const rightArrow =
+        document.querySelector(".right-arrow");
+
+    if (projectContainer) {
+
+        function getScrollAmount() {
+
+            const card =
+                projectContainer.querySelector(".project-card");
+
+            if (!card) return 300;
+
+            return card.offsetWidth + 20;
+        }
+
+        if (leftArrow) {
+            leftArrow.addEventListener("click", function () {
+
+                projectContainer.scrollBy({
+                    left: -getScrollAmount(),
+                    behavior: "smooth"
+                });
+            });
+        }
+
+        if (rightArrow) {
+            rightArrow.addEventListener("click", function () {
+
+                projectContainer.scrollBy({
+                    left: getScrollAmount(),
+                    behavior: "smooth"
+                });
+            });
+        }
 
         let isDragging = false;
         let startX = 0;
-        let scrollLeft = 0;
+        let startScroll = 0;
 
-        projectsGrid.addEventListener("mousedown", function (event) {
-            isDragging = true;
-            startX = event.pageX - projectsGrid.offsetLeft;
-            scrollLeft = projectsGrid.scrollLeft;
-        });
+        projectContainer.addEventListener(
+            "mousedown",
+            function (event) {
 
-        projectsGrid.addEventListener("mouseleave", function () {
-            isDragging = false;
-        });
+                if (event.target.closest("a, button")) return;
 
-        projectsGrid.addEventListener("mouseup", function () {
-            isDragging = false;
-        });
+                isDragging = true;
+                startX = event.pageX;
+                startScroll = projectContainer.scrollLeft;
+            }
+        );
 
-        projectsGrid.addEventListener("mousemove", function (event) {
+        window.addEventListener("mousemove", function (event) {
 
             if (!isDragging) return;
 
-            event.preventDefault();
+            const distance = event.pageX - startX;
 
-            const x = event.pageX - projectsGrid.offsetLeft;
-            const walk = (x - startX) * 1.5;
+            projectContainer.scrollLeft = startScroll - distance;
+        });
 
-            projectsGrid.scrollLeft = scrollLeft - walk;
+        window.addEventListener("mouseup", function () {
+            isDragging = false;
         });
     }
 
 
-    // ==================================================
-    // EMAILJS CONTACT FORM
-    // ==================================================
+    // ================= CONTACT FORM =================
 
     const contactForm = document.getElementById("contactForm");
-    const contactSuccess = document.getElementById("contactSuccess");
-    const sendAnotherMessage = document.getElementById("sendAnotherMessage");
 
-    // Your EmailJS configuration
-    const PUBLIC_KEY = "rhCdhBX54QAm-kLR0";
-    const SERVICE_ID = "service_5m8or8c";
-    const TEMPLATE_ID = "naitdvb";
+    if (contactForm) {
 
-    // Your receiving email address
-    const RECIPIENT_EMAIL = "arunamangam01@gmail.com";
+        contactForm.addEventListener("submit", function (event) {
 
-    if (!contactForm) {
-        console.error("Contact form not found.");
-        return;
-    }
+            event.preventDefault();
 
-    if (typeof emailjs === "undefined") {
-        console.error("EmailJS library is not loaded.");
-        return;
-    }
+            const nameField =
+                document.getElementById("contactName");
 
-    // Initialize EmailJS
-    emailjs.init({
-        publicKey: PUBLIC_KEY
-    });
+            const emailField =
+                document.getElementById("contactEmail");
 
+            const subjectField =
+                document.getElementById("contactSubject");
 
-    // Submit contact form
-    contactForm.addEventListener("submit", function (event) {
+            const messageField =
+                document.getElementById("contactMessage");
 
-        event.preventDefault();
-
-        const submitButton = contactForm.querySelector(
-            'button[type="submit"]'
-        );
-
-        if (!submitButton || submitButton.disabled) {
-            return;
-        }
-
-        // Get form values
-        const name = document.getElementById("contactName").value.trim();
-        const email = document.getElementById("contactEmail").value.trim();
-        const subject = document.getElementById("contactSubject").value.trim();
-        const message = document.getElementById("contactMessage").value.trim();
-
-        // Validate fields
-        if (!name || !email || !subject || !message) {
-            alert("Please fill in all fields.");
-            return;
-        }
-
-        // Save original button content
-        const originalButtonContent = submitButton.innerHTML;
-
-        // Show sending status
-        submitButton.disabled = true;
-        submitButton.innerHTML =
-            'Sending... <i class="fa-solid fa-spinner fa-spin"></i>';
-
-
-        // EmailJS template parameters
-        const templateParams = {
-            to_email: RECIPIENT_EMAIL,
-            name: name,
-            email: email,
-            subject: subject,
-            message: message
-        };
-
-
-        // Send email using EmailJS
-        emailjs.send(
-            SERVICE_ID,
-            TEMPLATE_ID,
-            templateParams
-        )
-
-        .then(function (response) {
-
-            console.log("Email sent successfully:", response);
-
-            // Hide contact form
-            contactForm.style.display = "none";
-
-            // Display success message
-            if (contactSuccess) {
-                contactSuccess.style.display = "block";
+            if (
+                !nameField ||
+                !emailField ||
+                !subjectField ||
+                !messageField
+            ) {
+                console.error("Contact form fields are missing.");
+                return;
             }
 
-        })
+            const name = nameField.value.trim();
+            const email = emailField.value.trim();
+            const subject = subjectField.value.trim();
+            const message = messageField.value.trim();
 
-        .catch(function (error) {
+            if (!name || !email || !subject || !message) {
+                alert("Please fill in all fields.");
+                return;
+            }
 
-            console.error("EmailJS sending error:", error);
+            const mailSubject = encodeURIComponent(subject);
 
-            alert(
-                "Sorry! Your message could not be sent. Please try again."
+            const mailBody = encodeURIComponent(
+                "Name: " + name +
+                "\nEmail: " + email +
+                "\n\nMessage:\n" + message
             );
 
-        })
-
-        .finally(function () {
-
-            // Restore button
-            submitButton.disabled = false;
-            submitButton.innerHTML = originalButtonContent;
-
+            window.location.href =
+                "mailto:arunamangam23@gmail.com" +
+                "?subject=" + mailSubject +
+                "&body=" + mailBody;
         });
+    }
 
-    });
+
+    // ================= CURRENT YEAR =================
+
+    const currentYear = document.getElementById("currentYear");
+
+    if (currentYear) {
+        currentYear.textContent = new Date().getFullYear();
+    }
 
 
-    // ==================================================
-    // SEND ANOTHER MESSAGE
-    // ==================================================
+    // ================= SCROLL ANIMATIONS =================
 
-    if (sendAnotherMessage) {
+    const revealElements = document.querySelectorAll(
+        ".skill-card, " +
+        ".soft-skill-card, " +
+        ".experience-card, " +
+        ".project-card, " +
+        ".achievement-card, " +
+        ".certificate-card, " +
+        ".interest-card"
+    );
 
-        sendAnotherMessage.addEventListener("click", function () {
+    if ("IntersectionObserver" in window) {
 
-            // Reset form fields
-            contactForm.reset();
+        const revealObserver = new IntersectionObserver(
+            function (entries) {
 
-            // Hide success message
-            if (contactSuccess) {
-                contactSuccess.style.display = "none";
+                entries.forEach(function (entry) {
+
+                    if (entry.isIntersecting) {
+
+                        entry.target.classList.add("visible");
+
+                        revealObserver.unobserve(entry.target);
+                    }
+                });
+            },
+            {
+                threshold: 0.1
             }
+        );
 
-            // Show contact form again
-            contactForm.style.display = "";
+        revealElements.forEach(function (element) {
 
+            element.classList.add("reveal");
+
+            revealObserver.observe(element);
         });
-
     }
 
 });
